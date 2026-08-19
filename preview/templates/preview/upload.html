@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HRIS Import Preview</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; }
+        .error { color: red; }
+        table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .stats { background: #f9f9f9; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <h1>HRIS Import Preview</h1>
+    
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label for="csv_file">Upload HRIS CSV:</label>
+        <input type="file" name="csv_file" id="csv_file" accept=".csv" required>
+        <button type="submit">Preview</button>
+    </form>
+
+    {% if error %}
+        <p class="error"><strong>Error:</strong> {{ error }}</p>
+    {% endif %}
+
+    {% if results %}
+        <div class="stats">
+            <h2>Overview</h2>
+            <p><strong>Total source rows:</strong> {{ results.total_rows }}</p>
+            <p><strong>Employees accepted for analysis:</strong> {{ results.accepted_count }}</p>
+        </div>
+
+        {% if results.errors %}
+            <h2>Row-Level Validation Errors</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th width="10%">Row</th>
+                        <th>Error Message</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for err in results.errors %}
+                    <tr>
+                        <td>{{ err.row }}</td>
+                        <td class="error">{{ err.message }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No row-level errors found.</p>
+        {% endif %}
+
+        <h2>Root Employees (No Manager)</h2>
+        {% if results.roots %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Employee ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Department</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in results.roots %}
+                    <tr>
+                        <td>{{ emp.employee_id }}</td>
+                        <td>{{ emp.employee_name }}</td>
+                        <td>{{ emp.email }}</td>
+                        <td>{{ emp.department }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No root employees found.</p>
+        {% endif %}
+
+        <h2>Managers & Direct Reports</h2>
+        {% if results.managers %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Manager ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Direct Reports</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mgr in results.managers %}
+                    <tr>
+                        <td>{{ mgr.data.employee_id }}</td>
+                        <td>{{ mgr.data.employee_name }}</td>
+                        <td>{{ mgr.data.email }}</td>
+                        <td>{{ mgr.count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No managers found.</p>
+        {% endif %}
+
+        <h2>Reporting Cycles</h2>
+        {% if results.cycles %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Employee ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in results.cycles %}
+                    <tr>
+                        <td>{{ emp.employee_id }}</td>
+                        <td>{{ emp.employee_name }}</td>
+                        <td>{{ emp.email }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No reporting cycles detected.</p>
+        {% endif %}
+    {% endif %}
+</body>
+</html>
